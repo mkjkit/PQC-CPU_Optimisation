@@ -56,3 +56,26 @@ Elevated profiling succeeded: run 20261224T133401Z, 14715 samples, 118.200 MB, z
 NTT pair 38.16%; top three 57.73%; top six 78.35%. Source crypto/ml_kem/ml_kem.c lines 835–857 and 867–890: in-place seven-stage transforms, 128 butterflies per stage, 896 total each; inverse final coefficient scaling. Barrett reduction at 806; reduce_once at 792. Assembly shows packed SSE2 arithmetic (pmullw, pmulhuw, paddw, psubd), not purely scalar. Forward 78 and inverse 93 disassembly lines referencing XMM; zero YMM/ZMM references in both supplied disassemblies. Static counts are not dynamic instruction counts. Directory search shows build.info and ml_kem.c only, no AVX-specific dispatch matches in that directory; not a whole-library audit. Next: operation-specific profiling, controlled kernel microbenchmark and correctness checks, then AVX2/AVX-512 evaluation. No optimisation implemented or speedup claimed. Latency variability causes deferred.
 
 Reviewed archive TEST-04-NTT-Analysis.zip contains eight text files: profiling/stock/TEST-04/{forward-ntt-assembly.txt,inverse-ntt-assembly.txt,forward-ntt-source.txt,inverse-ntt-source.txt,implementation-dispatch.txt,mlkem-source-files.txt,ntt-function-map.txt}; results/stock/TEST-03/20261224T133401Z/function-profile.txt. Raw archive not included in this text commit.
+
+## TEST-04D and TEST-05 — mathematical baseline and compiler architecture
+Run TEST-04D 20261224T135846Z; TEST-05 20261224T140149Z. Five blocks of 5000 samples per operation, 1000 warmup iterations. Extracted stock mathematical code, not full libcrypto. All times microseconds. Min/P50/P95/P99 primary; mean and max retained.
+
+| Run/build | Operation | Min | P50 | Mean | P95 | P99 | Max |
+|---|---|---:|---:|---:|---:|---:|---:|
+|04D stock|forward|2.394|2.435|2.956|3.386|3.707|1445.350|
+|04D stock|inverse|2.755|2.796|3.331|3.967|4.308|1004.694|
+|04D stock|combined|5.129|5.190|6.588|7.294|8.146|7929.707|
+|05 stock|forward|2.394|2.435|3.039|3.246|3.718|1237.653|
+|05 stock|inverse|2.755|2.795|3.462|3.817|4.328|1328.917|
+|05 stock|combined|5.129|5.190|6.462|6.954|8.105|4256.246|
+|05 avx2|forward|2.645|2.685|3.272|3.717|4.178|889.459|
+|05 avx2|inverse|2.274|2.314|2.672|3.106|3.557|504.037|
+|05 avx2|combined|4.899|4.950|5.813|6.743|7.805|933.076|
+|05 avx512|forward|1.603|3.096|3.079|4.178|4.789|804.737|
+|05 avx512|inverse|1.303|2.534|2.864|3.346|3.927|8786.641|
+|05 avx512|combined|2.905|5.590|5.519|7.444|8.747|1743.839|
+|05 native|forward|3.176|3.216|3.800|4.659|5.681|538.549|
+|05 native|inverse|2.565|2.615|3.073|3.747|4.459|739.076|
+|05 native|combined|5.731|5.801|6.884|8.376|10.570|1245.048|
+
+All -O3. Stock -march=x86-64 -mtune=generic; AVX2 -march=x86-64-v3; AVX512 -march=x86-64-v4; native -march=native (automatic compile-time CPU detection, not runtime performance selection). AVX2 combined median reduction 4.62%; AVX512 minimum reduction 43.36%, median degradation 7.71%. AVX512 block variability retained; causes unknown. No source-level optimisation or production speedup claimed. Next TEST-06: function-specific compilation with equal translation-unit boundaries, independent reference correctness, batched timings and CPU counters. Evidence: summary.csv, TEST-04D-Mathematical-Source.zip, TEST-05-CPU-Architecture.zip; raw files not committed by this text update.
