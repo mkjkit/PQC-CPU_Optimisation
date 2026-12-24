@@ -171,3 +171,15 @@ Run 20261224T180413Z, TEST-09-Lazy-NTT.zip (72 files, CRC PASS). RED05 modifies 
 | lazy_avx2 | .871/.892/.902/1.232 | .781/.792/.802/1.052 | 1.643/1.673/1.683/2.245 | 96328785 | 435779506 | 5046 |
 Lazy generic vs QS-OPT-01: P50 -1.22%, P99 +7.87%, process cycles -0.71%, instructions +1.02%. Retain QS-OPT-01 for V1; defer lazy candidate. Baseline tails differ across runs; no cross-run causal claim. Counters include harness and WSL PMU is not independently calibrated.
 V1 remaining: TEST10 SHAKE/Keccak focused screening, TEST11 integration, TEST12 ML-KEM-768 primitive validation, TEST13 TLS key exchange. Defer Montgomery, explicit SIMD rewrite, AVX512, butterfly fusion and other lower-priority kernels. Original GCC and stock source unchanged. No production speedup or certification claim.
+
+
+## TEST-10A — Keccak profiling
+Evidence TEST-10A-Keccak-Analysis.zip: 41 entries, CRC PASS, GCC checksum OK, stock source status empty. Runtime profiling: 14K samples, zero lost; forward NTT 21.59%, internal __KeccakF1600 20.21%, inverse NTT 17.15%, matrix_expand 6.24%. Wrapper KeccakF1600 0.12%. Stock x86-64 assembly selected. SHAKE128/256 whole-process counters respectively 123393500442/125717306496 cycles and 629309401019/642550831971 instructions, approximately 30 seconds each; not per-permutation costs.
+
+## TEST-10B — Architecture compatibility
+Evidence TEST-10B-KECCAK-Candidates.zip, run 20261224T182806Z: 38 entries, CRC PASS, GCC checksum OK, stock source status empty. AVX2, AVX512VL and AVX512 generated objects expose SHA3_absorb and SHA3_squeeze. Static YMM/ZMM/VPROL/VPTERNLOG references: AVX2 147/0/0/0; AVX512VL 133/0/8/14; AVX512 0/156/12/24. Stock generator emitted shell option warnings; retain installed stock baseline. No candidate runtime correctness or performance test executed.
+OpenSSL crypto/sha/build.info explicitly states these alternative generators are not yet used and do not support multi-squeeze. ML-KEM matrix rejection sampling requires continued XOF output. Direct substitution is not justified.
+
+**This does not mean Keccak optimisation is ineffective. It means we have identified a compatibility limitation that requires a separate, properly validated engineering effort.**
+
+Future research: preserve SHAKE state across repeated squeezes, validate split versus continuous output, known-answer vectors, ML-KEM conformance, CPU dispatch and side-channel properties before benchmarking. TEST-10C deferred, not failed. V1 retains stock Keccak and QS-OPT-01 (generic RED02 forward, AVX2 RED03 inverse). TEST-11 integration next, then TEST-12 primitive and TEST-13 TLS benchmarking. No production speedup claim yet.
