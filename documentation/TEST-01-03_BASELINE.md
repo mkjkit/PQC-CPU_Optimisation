@@ -96,3 +96,37 @@ Five blocks of 5000 samples per operation per combination, separate translation 
 |avx512/avx512|5.741|5.811|7.875|9.709|
 
 Selected stock/AVX2: median reduction 10.48%, P99 reduction 14.79%. Forward median 2.435 unchanged; inverse 2.875 to 2.315 us. Reported 540000 successful round-trip checks, 675000 latency values. Evidence TEST-06A-Function-Specific.zip; raw archive not committed. No mathematical source changes or production speedup claims. Next TEST-06B batched throughput and CPU counters, with setup overhead distinguished from kernel time. Independent reference correctness and constant-time validation outstanding.
+
+
+## TEST-06B — Batched NTT CPU efficiency
+Run 20261224T165645Z; TEST-06B-CPU-Efficiency.zip. Five rotated blocks, 1M iterations per workload, 10k warmup, deterministic 64-polynomial dataset, reference checks before timing. perf stat user cycles/instructions/cache misses. 80M timed transforms and 5M copy iterations.
+| Forward/inverse | Combined ns/pair | Cycles/pair | Instructions/pair |
+|---|---:|---:|---:|
+| stock/stock | 1988.303 | 8943.2332 | 39864.8555 |
+| avx2/avx2 | 1924.777 | 8172.358 | 36898.2976 |
+| stock/avx2 | 1722.968 | 7779.9088 | 35591.2743 |
+| avx512/avx512 | 2046.728 | 9330.918 | 42590.0082 |
+Selected stock/AVX2: 13.34% time, 13.01% cycles, 10.72% instructions reduction. Forward/inverse ns respectively stock 883.5/1059.887, selected 949.4/857.507. Copy control 13.781 ns. Whole-process counters include setup/warmup; WSL PMU uncalibrated; batch medians not per-call percentiles. Variation root cause deferred.
+
+## TEST-07A — Barrett mechanism
+Evidence TEST-07A-Barrett-Analysis.zip. crypto/ml_kem/ml_kem.c: reduce_once subtracts q and selects with mask; reduce uses t=(x*5039)>>24, r=x-t*3329 then single correction. q=3329. Upstream contract x < q+2q² = 22167811; reduce_once x < 6658. Forward/inverse 896 butterflies each, 896/1152 full reductions and 1792/896 direct single corrections. Inverse includes 256 normalization products. Assembly already uses reciprocal multiplication and vector arithmetic. No GCC modification. Inverse product bound 3328*6657=22154496. 
+
+## TEST-07B — Exhaustive arithmetic validation
+Run 20261224T172329Z; TEST-07B-Reduction-Correctness.zip. Extracted stock_ntt.h vs x % 3329.
+| Range | Inputs | Failures | Maximum preliminary remainder |
+|---|---:|---:|---:|
+| Single | 6658 | 0 | — |
+| Product | 11075585 | 0 | 4903 |
+| Extended | 22164482 | 0 | 6479 |
+Total 33246725 comparisons per execution; normal and UBSan logs PASS. Maximum quotient error 1. Extended max 22164481, leaving 3329 inputs of upstream contract untested. Extracted masking macro differs from upstream context; not constant-time certification.
+
+## TEST-07C — Alternative reduction formulations
+Run 20261224T172835Z; TEST-07C-Reduction-Optimisation.zip. RED-01 stock; RED-02 subtract/add-back correction; RED-03 x % 3329u; RED-04 reciprocal floor(2^32/3329)=1290167. Four candidates × three architectures × five rotated blocks; 4096 inputs ×5000 repeats per block; 1,228,800,000 timed reductions. All candidates pass 22,164,482 inputs each; 88,657,928 comparisons. GCC executable checksum OK.
+| Candidate | Scalar ns | Generic ns | AVX2 ns |
+|---|---:|---:|---:|
+| RED-01 | 0.840207 | 0.295767 | 0.211368 |
+| RED-02 | 0.831258 | 0.270414 | 0.200982 |
+| RED-03 | 0.751507 | 0.408836 | 0.126085 |
+| RED-04 | 0.831699 | 0.272965 | 0.199882 |
+AVX2 RED-03 40.35% amortized time reduction, cycles 0.88542→0.53522, instructions 2.94798→2.11824. Generic RED-02 8.57% improvement. RED-03 generic regression ~38.23%. AVX2 constant modulo uses compiler reciprocal arithmetic and packed 32-bit multiplication; fewer correction/rearrangement instructions plausibly explain result. Established technique, not novelty claim. No full NTT or TLS speedup established. Candidate UBSan and constant-time validation pending.
+Next TEST-08A: full documented range correctness, independent forward/inverse output comparison with stock, boundary vectors, four formulations × generic/AVX2 independently; min/P50/P95/P99, then batched counters. Stock OpenSSL and original GCC unchanged. Scope only stock and QS OpenSSL 3.5.10 ML-KEM-768; no predetermined improvement target.
