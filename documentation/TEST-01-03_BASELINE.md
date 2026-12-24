@@ -183,3 +183,54 @@ OpenSSL crypto/sha/build.info explicitly states these alternative generators are
 **This does not mean Keccak optimisation is ineffective. It means we have identified a compatibility limitation that requires a separate, properly validated engineering effort.**
 
 Future research: preserve SHAKE state across repeated squeezes, validate split versus continuous output, known-answer vectors, ML-KEM conformance, CPU dispatch and side-channel properties before benchmarking. TEST-10C deferred, not failed. V1 retains stock Keccak and QS-OPT-01 (generic RED02 forward, AVX2 RED03 inverse). TEST-11 integration next, then TEST-12 primitive and TEST-13 TLS benchmarking. No production speedup claim yet.
+
+
+## TEST-11 — QS-OPT-01 integration
+TEST-11A-Integration-Source.zip (10 entries) and QS-OPT-01-TEST11.patch: generic RED02 forward NTT, GCC x86-64-v3 RED03 inverse NTT including normalization, runtime CPU capability check and original inverse fallback. Stock Keccak and global compiler flags retained. Shared ML-KEM routines can affect other parameter sets; only ML-KEM-768 performance evaluated. TEST-11B build and full test suite reported passed by operator; separate integration evidence archive not supplied, so independent full-suite verification remains pending.
+
+## TEST-12A — Primitive throughput
+TEST-12A-Stock-vs-QS.zip (26 entries, CRC PASS). Five 10-second blocks per operation, median operations/s:
+| Operation | Stock | QS-V1 | Increase |
+|---|---:|---:|---:|
+| KeyGen | 38416.9 | 39167.2 | 1.95% |
+| Encapsulation | 70005.6 | 78448.0 | 12.06% |
+| Decapsulation | 45436.4 | 49869.9 | 9.76% |
+Encapsulation and decapsulation improved in all five blocks; key generation in three. Reciprocal throughput is not directly measured operation latency.
+
+## TEST-12B/C — Primitive latency and fixed-workload CPU
+TEST-12BC-Stock-vs-QS.zip (69 entries, CRC PASS). Five blocks per build, 5000 measured plus 1000 warmup iterations each, separate latency and CPU runs. Latency in microseconds:
+| Operation | Metric | Stock | QS-V1 |
+|---|---|---:|---:|
+| KeyGen | Min/P50/P95/P99 | 23.285/26.130/32.282/45.257 | 22.594/25.970/30.979/44.555 |
+| Encaps | Min/P50/P95/P99 | 13.205/14.107/16.040/26.861 | 11.763/13.316/14.237/24.807 |
+| Decaps | Min/P50/P95/P99 | 20.479/21.701/24.246/37.712 | 18.405/20.839/21.912/34.256 |
+Sum of mean primitive latencies 63.572 to 59.144 us, 6.96% reduction (not TLS latency).
+| Whole-process metric per iteration | Stock | QS-V1 | Change |
+|---|---:|---:|---:|
+| Cycles | 280384.727 | 259856.088 | -7.32% |
+| Instructions | 1168687.234 | 1091436.726 | -6.61% |
+| Cache misses | 19.549 | 20.225 | +3.46% |
+| IPC | 4.168 | 4.200 | +0.77% |
+Counters include harness and warmup; WSL PMU not independently calibrated.
+Encapsulation outlier: QS block 1 sample 2691, 1178.422 us, one of 25000 (0.004%), next highest 143.123 us. Full QS mean/max/SD 13.076844/1178.422/7.903301 us; supplementary exclusion of that one observation (n=24999) 13.030228/143.123/2.852539 us. Stock 14.616437/166.001/3.102964 us. Raw evidence and primary statistics unchanged; cause unknown.
+
+## TEST-13 — Fresh TLS 1.3
+TEST-13-TLS-Stock-vs-QS.zip (53 entries, CRC PASS). Independently recalculated 30000 raw samples, 15/15 formal logs PASS, 5/5 smoke logs PASS including bidirectional stock/QS interoperability. GCC checksum OK, stock source status empty, client libssl/libcrypto linking matches respective installs. Persistent C client times SSL_connect only, excludes TCP connect and process startup; verifies peer, hostname, TLS1.3, negotiated group and no session reuse. Loopback, sequential fresh connections, same ECDSA P-256 certificate and TLS_AES_256_GCM_SHA384; five rotating blocks of 2000 measured + 200 warmup per configuration.
+| Metric (us) | Classical stock | Hybrid stock | Hybrid QS | Total hybrid reduction |
+|---|---:|---:|---:|---:|
+| Min | 515.133 | 566.181 | 571.792 | -0.99% |
+| P50 | 602.406 | 721.119 | 706.690 | 2.00% |
+| P95 | 798.099 | 917.960 | 915.901 | 0.22% |
+| P99 | 1016.377 | 1095.283 | 1139.306 | -4.02% |
+| Mean | 638.052 | 747.499 | 734.496 | 1.74% |
+| Max | 3439.846 | 2100.006 | 1934.196 | 7.90% |
+| SD | 97.401 | 99.058 | 104.149 | -5.14% |
+Median hybrid penalty 19.71% to 17.31%; additional median overhead reduction 12.15% (118.714 to 104.284 us). Mean penalty 17.15% to 15.12%; additional mean overhead reduction 11.88%. These are differences relative to classical baseline, not isolated cryptographic timings.
+| Block | Stock hybrid P50 us | QS hybrid P50 us |
+|---|---:|---:|
+| 1 | 740.293 | 694.596 |
+| 2 | 744.063 | 736.932 |
+| 3 | 709.049 | 706.449 |
+| 4 | 706.950 | 705.698 |
+| 5 | 708.869 | 696.721 |
+Median improves all five blocks; mean four of five. P99 and SD worsen overall; no uniform tail improvement claim. No WAN, concurrent workload, resumption, signatures or production security qualification. Server runtime identity not independently attested by archive. V1 experimental performance campaign concluded; defer Keccak multi-squeeze, variability/DevOps, independent KAT, invalid ciphertext, side-channel and production conformance qualification.
