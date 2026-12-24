@@ -79,3 +79,20 @@ Run TEST-04D 20261224T135846Z; TEST-05 20261224T140149Z. Five blocks of 5000 sam
 |05 native|combined|5.731|5.801|6.884|8.376|10.570|1245.048|
 
 All -O3. Stock -march=x86-64 -mtune=generic; AVX2 -march=x86-64-v3; AVX512 -march=x86-64-v4; native -march=native (automatic compile-time CPU detection, not runtime performance selection). AVX2 combined median reduction 4.62%; AVX512 minimum reduction 43.36%, median degradation 7.71%. AVX512 block variability retained; causes unknown. No source-level optimisation or production speedup claimed. Next TEST-06: function-specific compilation with equal translation-unit boundaries, independent reference correctness, batched timings and CPU counters. Evidence: summary.csv, TEST-04D-Mathematical-Source.zip, TEST-05-CPU-Architecture.zip; raw files not committed by this text update.
+
+## TEST-06A — Function-specific compilation
+Five blocks of 5000 samples per operation per combination, separate translation units, no LTO. Combined latency (microseconds):
+
+| Forward/inverse | Min | P50 | P95 | P99 |
+|---|---:|---:|---:|---:|
+|stock/stock|5.190|5.260|6.883|8.406|
+|stock/avx2|4.649|4.709|6.211|7.163|
+|stock/avx512|4.869|4.949|6.562|7.604|
+|avx2/stock|5.420|5.490|7.785|8.567|
+|avx2/avx2|4.869|4.939|6.983|7.815|
+|avx2/avx512|5.119|5.180|7.354|8.386|
+|avx512/stock|3.106|5.962|7.925|9.168|
+|avx512/avx2|5.310|5.371|7.214|8.847|
+|avx512/avx512|5.741|5.811|7.875|9.709|
+
+Selected stock/AVX2: median reduction 10.48%, P99 reduction 14.79%. Forward median 2.435 unchanged; inverse 2.875 to 2.315 us. Reported 540000 successful round-trip checks, 675000 latency values. Evidence TEST-06A-Function-Specific.zip; raw archive not committed. No mathematical source changes or production speedup claims. Next TEST-06B batched throughput and CPU counters, with setup overhead distinguished from kernel time. Independent reference correctness and constant-time validation outstanding.
