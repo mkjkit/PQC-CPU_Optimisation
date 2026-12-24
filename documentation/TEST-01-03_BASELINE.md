@@ -234,3 +234,36 @@ Median hybrid penalty 19.71% to 17.31%; additional median overhead reduction 12.
 | 4 | 706.950 | 705.698 |
 | 5 | 708.869 | 696.721 |
 Median improves all five blocks; mean four of five. P99 and SD worsen overall; no uniform tail improvement claim. No WAN, concurrent workload, resumption, signatures or production security qualification. Server runtime identity not independently attested by archive. V1 experimental performance campaign concluded; defer Keccak multi-squeeze, variability/DevOps, independent KAT, invalid ciphertext, side-channel and production conformance qualification.
+
+
+## TEST-11B — Evidence closure
+Configured OpenSSL regression suite PASS: 349 recipe files, 4530 reported tests, 629 seconds, no reported failures. TEST-11B-QS-OpenSSL-Integration.zip supplied; FIPS/external tests skipped as configured. Supersedes earlier pending evidence status; not FIPS certification.
+
+## TEST-14A-01 — Actual CPU execution time (completed)
+Evidence: TEST-14A-01-CPU-Execution-Time-R02.zip, 59 entries, CRC PASS; ten logs report 101000 verified exchanges each. Five alternating-order blocks per build, 100000 measured + 1000 warmup per block, one million measured exchanges and 3030000 primitive operations including warmup. Same stock/QS OpenSSL 3.5.10 and GCC; dedicated benchmark changes sample count only. WSL environment. GNU Time user+system and perf task-clock:u, whole process including harness, warmup, CSV and verification; perf also includes timing wrapper. Normalize by 101000 exchanges per block. Median of five blocks:
+| Metric | Stock | QS-V1 | Reduction or gain |
+|---|---:|---:|---:|
+| CPU seconds | 6.440 | 5.960 | 7.45% reduction |
+| CPU us/exchange | 63.762 | 59.010 | 7.45% reduction |
+| Task-clock us/exchange | 63.861 | 59.170 | 7.35% reduction |
+| Exchanges/CPU-second | 15683.230 | 16946.309 | 8.05% gain |
+| Exchanges/wall-second | 15658.915 | 16917.923 | 8.04% gain |
+| Cycles/exchange | 279824.243 | 258560.572 | 7.60% reduction |
+| Instructions/exchange | 1167165.114 | 1089924.750 | 6.62% reduction |
+| Cache misses/exchange | 14.818 | 11.786 | 20.46% reduction |
+| IPC | 4.171 | 4.215 | 1.06% gain |
+| Peak RSS KiB | 9204 | 9148 | 0.61% reduction |
+
+Paired block CPU seconds (stock/QS): 6.58/6.10, 6.42/6.14, 6.52/5.96, 6.44/5.95, 6.42/5.94. Improvement in 5/5 blocks.
+
+Raw elapsed primitive latency independently recalculated, 500000 samples per operation per build, microseconds:
+| Operation | Build | Min | P50 | P95 | P99 | Mean | Max |
+|---|---|---:|---:|---:|---:|---:|---:|
+| KeyGen | Stock | 23.125 | 24.968 | 32.552 | 45.267 | 26.096 | 8503.236 |
+| KeyGen | QS | 22.563 | 24.327 | 31.720 | 44.184 | 25.424 | 918.732 |
+| Encaps | Stock | 13.175 | 13.886 | 16.432 | 28.364 | 14.428 | 9754.634 |
+| Encaps | QS | 11.772 | 12.323 | 14.828 | 25.359 | 12.816 | 902.082 |
+| Decaps | Stock | 20.459 | 21.411 | 23.575 | 37.852 | 22.116 | 9001.203 |
+| Decaps | QS | 18.415 | 19.236 | 21.831 | 35.177 | 19.912 | 1975.924 |
+
+Sum of mean primitive latencies 62.640 to 58.153 us (7.16% reduction). No samples removed; maximum variation cause not established. Prior TEST-12C cycles/instructions reductions 7.32%/6.61%, consistent with 7.60%/6.62% here. Not isolated primitive CPU time or TLS server CPU time; WSL PMU requires native validation. Phase II extends the previously concluded V1 campaign without changing the optimisation. Next: TEST-14A-02 individual primitive CPU time; TEST-14B client/server TLS CPU, concurrency and saturation; TEST-14C native Linux validation. No new results claimed for these pending tests.
