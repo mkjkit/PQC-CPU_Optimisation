@@ -37,3 +37,22 @@ Attempted perf record -e cycles:u -F 999 --call-graph dwarf on stock speed bench
 
 ## Evidence status
 This Markdown report contains user-reported numerical evidence and graph source tables. Local raw logs, scripts, plots and Word report are not uploaded by this commit. No QS optimised executable yet.
+
+## TEST-03D / TEST-04A-C — reviewed evidence, 2026-12-24
+Elevated profiling succeeded: run 20261224T133401Z, 14715 samples, 118.200 MB, zero lost samples in report; /proc/schedstat unavailable. Approximate event count 96076125752. Profiled throughput 26740.0 / 48111.9 / 31580.3 ops/s (KeyGen/Encaps/Decaps). Combined workload, not per-operation attribution.
+
+| Symbol | Self share (%) |
+|---|---:|
+| scalar_ntt |20.96|
+| __KeccakF1600 |19.57|
+| scalar_inverse_ntt |17.20|
+| encrypt_cpa |11.27|
+| matrix_expand |5.91|
+| scalar_mult |3.44|
+| decap |2.56|
+| ossl_ml_kem_genkey |2.38|
+| Remaining |16.71|
+
+NTT pair 38.16%; top three 57.73%; top six 78.35%. Source crypto/ml_kem/ml_kem.c lines 835–857 and 867–890: in-place seven-stage transforms, 128 butterflies per stage, 896 total each; inverse final coefficient scaling. Barrett reduction at 806; reduce_once at 792. Assembly shows packed SSE2 arithmetic (pmullw, pmulhuw, paddw, psubd), not purely scalar. Forward 78 and inverse 93 disassembly lines referencing XMM; zero YMM/ZMM references in both supplied disassemblies. Static counts are not dynamic instruction counts. Directory search shows build.info and ml_kem.c only, no AVX-specific dispatch matches in that directory; not a whole-library audit. Next: operation-specific profiling, controlled kernel microbenchmark and correctness checks, then AVX2/AVX-512 evaluation. No optimisation implemented or speedup claimed. Latency variability causes deferred.
+
+Reviewed archive TEST-04-NTT-Analysis.zip contains eight text files: profiling/stock/TEST-04/{forward-ntt-assembly.txt,inverse-ntt-assembly.txt,forward-ntt-source.txt,inverse-ntt-source.txt,implementation-dispatch.txt,mlkem-source-files.txt,ntt-function-map.txt}; results/stock/TEST-03/20261224T133401Z/function-profile.txt. Raw archive not included in this text commit.
