@@ -130,3 +130,44 @@ Run 20261224T172835Z; TEST-07C-Reduction-Optimisation.zip. RED-01 stock; RED-02 
 | RED-04 | 0.831699 | 0.272965 | 0.199882 |
 AVX2 RED-03 40.35% amortized time reduction, cycles 0.88542→0.53522, instructions 2.94798→2.11824. Generic RED-02 8.57% improvement. RED-03 generic regression ~38.23%. AVX2 constant modulo uses compiler reciprocal arithmetic and packed 32-bit multiplication; fewer correction/rearrangement instructions plausibly explain result. Established technique, not novelty claim. No full NTT or TLS speedup established. Candidate UBSan and constant-time validation pending.
 Next TEST-08A: full documented range correctness, independent forward/inverse output comparison with stock, boundary vectors, four formulations × generic/AVX2 independently; min/P50/P95/P99, then batched counters. Stock OpenSSL and original GCC unchanged. Scope only stock and QS OpenSSL 3.5.10 ML-KEM-768; no predetermined improvement target.
+
+
+## TEST-08A — NTT correctness
+Full range 0..22167810: four formulations, 88,671,244 comparisons PASS. Extracted NTT headers preserve twiddles, butterfly structure and normalization. RED02 replaces full and direct single correction; RED03/04 replace full reduction only. Generic and x86-64-v3, UBSan, 100000 random and 262 boundary polynomials per configuration; independent forward, inverse and round-trip comparisons against extracted stock. 8 configurations, 616009728 coefficient comparisons, zero mismatches. Not independent FIPS conformance or side-channel proof.
+
+## TEST-08B — NTT performance
+Run 20261224T174611Z. Separate translation units, -O3, no LTO or sanitizer, 5 rotated blocks of 5000 measured and 1000 warmup samples. 600000 latency measurements, 480000 round trips. Table cells min/P50/P95/P99 in microseconds.
+| Variant | Forward | Inverse | Combined |
+|---|---|---|---|
+| stock_red1 | .931/.952/.962/1.112 | 1.092/1.122/1.133/1.322 | 2.033/2.063/2.074/2.435 |
+| stock_red2 | .831/.852/.862/1.002 | 1.041/1.062/1.072/1.243 | 1.863/1.894/1.904/2.234 |
+| stock_red3 | .991/1.012/1.022/1.132 | 1.001/1.022/1.032/1.122 | 1.974/2.013/2.024/2.235 |
+| stock_red4 | .931/.942/.952/1.162 | 1.062/1.082/1.093/1.323 | 1.983/2.014/2.024/2.485 |
+| avx2_red1 | 1.021/1.042/1.052/1.203 | .891/.902/.912/1.052 | 1.903/1.934/1.944/2.284 |
+| avx2_red2 | .902/.932/.942/1.513 | .841/.862/.872/1.393 | 1.743/1.773/1.784/2.906 |
+| avx2_red3 | .942/.962/1.002/1.262 | .781/.792/.832/1.032 | 1.713/1.743/1.813/2.304 |
+| avx2_red4 | 1.031/1.052/1.073/1.383 | .871/.891/.912/1.132 | 1.893/1.924/1.964/2.534 |
+Generic RED02 forward and AVX2 RED03 inverse selected. Absolute baseline changed from TEST06A; cause unresolved, compare within runs only.
+
+## TEST-08C — Mixed function selection
+Run 20261224T175507Z. Reuse separate objects, 6 configurations, 5 rotated blocks, 450000 latency values, 360000 round trips.
+| Variant | Forward/inverse | Combined min/P50/P95/P99 (us) |
+|---|---|---|
+| base01 | generic R1/R1 | 2.033/2.064/2.074/2.485 |
+| base02 | AVX2 R1/R1 | 1.903/1.934/2.114/2.665 |
+| base03 | generic R1/AVX2 R1 | 1.813/1.843/1.854/2.385 |
+| math01 | generic R2/R2 | 1.863/1.894/1.914/2.625 |
+| math02 | AVX2 R3/R3 | 1.713/1.743/1.754/2.154 |
+| qs_opt01 | generic R2/AVX2 R3 | 1.603/1.633/1.644/2.023 |
+QS-OPT-01 reductions 21.15/20.88/20.73/18.59 percent. Mixed independent correctness still required.
+
+## TEST-09 — Bounded lazy reduction
+Run 20261224T180413Z, TEST-09-Lazy-NTT.zip (72 files, CRC PASS). RED05 modifies forward RED02 only: defer output correction at offsets 128,32,8; canonicalize even input at 64,16,4. Lazy range 0..6657, product <=22154496, within validated range. 1792 to 1408 direct corrections (21.43% count reduction). Two UBSan configurations each 77001216 coefficient comparisons PASS. 20 latency logs PASS; GCC checksum OK. 5 blocks of 5000 samples per variant.
+| Variant | Forward min/P50/P95/P99 us | Inverse | Combined | Median process cycles | Instructions | Cache misses |
+|---|---|---|---|---:|---:|---:|
+| base01 | .931/.952/1.273/1.763 | 1.092/1.123/1.503/2.074 | 2.023/2.064/2.755/3.827 | 116334937 | 522536348 | 4917 |
+| qs_opt01 | .831/.852/.862/1.032 | .781/.801/.832/.992 | 1.603/1.633/1.663/2.034 | 94347288 | 433294954 | 4577 |
+| lazy_stock | .811/.832/.842/1.113 | .771/.792/.841/1.073 | 1.583/1.613/1.654/2.194 | 93681663 | 437723331 | 4896 |
+| lazy_avx2 | .871/.892/.902/1.232 | .781/.792/.802/1.052 | 1.643/1.673/1.683/2.245 | 96328785 | 435779506 | 5046 |
+Lazy generic vs QS-OPT-01: P50 -1.22%, P99 +7.87%, process cycles -0.71%, instructions +1.02%. Retain QS-OPT-01 for V1; defer lazy candidate. Baseline tails differ across runs; no cross-run causal claim. Counters include harness and WSL PMU is not independently calibrated.
+V1 remaining: TEST10 SHAKE/Keccak focused screening, TEST11 integration, TEST12 ML-KEM-768 primitive validation, TEST13 TLS key exchange. Defer Montgomery, explicit SIMD rewrite, AVX512, butterfly fusion and other lower-priority kernels. Original GCC and stock source unchanged. No production speedup or certification claim.
