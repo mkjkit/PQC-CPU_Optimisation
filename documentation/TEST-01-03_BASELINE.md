@@ -267,3 +267,21 @@ Raw elapsed primitive latency independently recalculated, 500000 samples per ope
 | Decaps | QS | 18.415 | 19.236 | 21.831 | 35.177 | 19.912 | 1975.924 |
 
 Sum of mean primitive latencies 62.640 to 58.153 us (7.16% reduction). No samples removed; maximum variation cause not established. Prior TEST-12C cycles/instructions reductions 7.32%/6.61%, consistent with 7.60%/6.62% here. Not isolated primitive CPU time or TLS server CPU time; WSL PMU requires native validation. Phase II extends the previously concluded V1 campaign without changing the optimisation. Next: TEST-14A-02 individual primitive CPU time; TEST-14B client/server TLS CPU, concurrency and saturation; TEST-14C native Linux validation. No new results claimed for these pending tests.
+
+
+## TEST-14B-02 — Concurrent TLS capacity (completed; negative comparative result)
+Evidence TEST-14B-02-TLS-Capacity.zip: 645 entries, CRC PASS, 90 runs, 4389450 raw measured attempts verified against summary, all status=1, 1860 late completions. Original GCC checksum PASS; stock source clean. Runtime library paths and CPU affinities checked across runs. Stock client for all configurations, server stock or QS-V1, ECDSA P-256, TLS 1.3, no resumption, loopback WSL. Two workers on CPUs 0,2; clients 4-9; 10s warmup, 30s measurement, five blocks.
+| Clients | Classical h/s | Hybrid stock h/s | Hybrid QS h/s | Stock CPU us/handshake | QS CPU us/handshake | Stock P99 us | QS P99 us |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+|1|870.4|813.7|703.1|602.57|712.81|1944.27|2273.94|
+|4|2054.5|1819.6|1669.7|631.75|682.96|3599.37|4971.63|
+|8|1976.8|1779.3|1705.2|638.82|668.97|6934.31|7803.93|
+|16|1969.0|1716.0|1709.5|654.62|660.88|13913.06|13087.30|
+|32|1971.4|1728.8|1672.0|648.61|672.05|24503.14|26221.70|
+|64|1944.1|1703.8|1670.7|653.44|674.14|51788.39|50218.27|
+
+Median of five runs. QS throughput lower at every level (0.38–13.60%); server CPU cost higher (0.96–18.29%). No demonstrated concurrent server benefit. Allocated CPU utilisation plateaus around 55–57%; not demonstrated CPU saturation. Snapshot offsets maximum 9.20 ms start, 2.85 ms end; all client snapshots present. Window boundary effects and WSL scheduling remain limitations. Cause not established. Primitive improvements remain separate from TLS capacity results.
+
+## Remaining scope and final end-to-end validation
+Exclude TEST-14A-02 and separate TEST-14B-01. Prioritise TEST-14C native Linux validation; TEST-14B-03 controlled-rate saturation only if needed to resolve capacity, preferably native. No new mathematical optimisation.
+Final TLS matrix: P-256/RSA-2048, X25519MLKEM768/RSA-2048, X25519/ECDSA P-256, X25519MLKEM768/ECDSA P-256, X25519MLKEM768/ML-DSA-44, -65, -87; optional X25519/RSA-2048 and X25519/ML-DSA matched controls to isolate KEM overhead. Run stock and QS with matched certificate chains, group and signature negotiation; QS modifies KEM only. Measure handshake latency and TLS record bytes in both directions (KiB = bytes/1024), separate TCP payload and retransmissions, report certificate chain sizes and exact hybrid-minus-classical byte delta. ML-KEM-768 public key 1184 B and ciphertext 1088 B sum 2272 B = 2.21875 KiB before framing; stock and QS expected same protocol sizes, not yet measured. AWS supplied figure is external reference (Graviton4/s2n-tls), not directly comparable to WSL/OpenSSL. No KEM+signature measurements yet.
